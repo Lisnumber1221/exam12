@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Holy Trinity — Student Portal</title>
+  <meta name="description" content="Holy Trinity: registration, admin quizzes, exams, admin-only comments, schedule, auto-release results (local demo)" />
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#fff; --accent:#1366ff; --accent-2:#7c3aed; --muted:#556070;
+      --radius:12px; --maxw:1100px; font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+      color:#0b1220;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#f7fbff 0%,var(--bg) 40%);-webkit-font-smoothing:antialiased}
+    .wrap{max-width:var(--maxw);margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:white;display:grid;place-items:center;font-weight:800;font-size:18px}
+    h1{font-size:18px;margin:0}
+    .subtitle{font-size:13px;color:var(--muted)}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    nav button{background:transparent;border:0;padding:8px 10px;border-radius:10px;color:var(--muted);cursor:pointer;font-weight:700}
+    nav button.active{background:rgba(19,102,255,0.10);color:var(--accent)}
+    main.grid{display:grid;gap:16px}
+    .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 8px 30px rgba(15,25,45,0.05)}
+    .two-col{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    @media (max-width:920px){.two-col{grid-template-columns:1fr}}
+    label{display:block;font-weight:700;margin-bottom:6px;font-size:13px}
+    input[type="text"],input[type="number"],input[type="password"],input[type="datetime-local"],select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eefb;background:#fbfdff}
+    textarea{min-height:90px;resize:vertical}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;border:0;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:800}
+    .btn.secondary{background:#eef2ff;color:var(--accent-2);border:0}
+    .small{font-size:13px;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .qblock{margin-bottom:12px;padding:10px;border-radius:10px;background:#fbfdff;border:1px solid #eef6ff}
+    .file-preview{max-height:140px;border-radius:8px;overflow:auto;border:1px dashed #e4ecff;padding:8px;background:#fbfdff}
+    .pill{padding:6px 8px;border-radius:8px;background:#f1f7ff;font-weight:700;color:var(--accent)}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+    .note{background:#fff9e6;padding:8px;border-radius:8px;border:1px solid #fff0b3}
+    .hidden{display:none}
+    .tiny{font-size:12px;padding:6px 8px;border-radius:8px}
+    .schedule-item{border-left:4px solid var(--accent);padding:8px;margin-bottom:8px;border-radius:6px;background:#fff}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">HT</div>
+        <div>
+          <h1>Holy Trinity — Student Portal</h1>
+          <div class="subtitle">Register • Admin publish quiz • Students take exam • Admin-only comments • Schedule</div>
+        </div>
+      </div>
+
+      <nav aria-label="Main navigation">
+        <button class="nav-btn active" data-show="home">Home</button>
+        <button class="nav-btn" data-show="register">Registration</button>
+        <button class="nav-btn" data-show="exam">Exam</button>
+        <button class="nav-btn" data-show="result">Result</button>
+        <button class="nav-btn" data-show="admin">Admin</button>
+      </nav>
+    </header>
+
+    <main class="grid">
+      <!-- Home -->
+      <section id="home" class="card">
+        <div class="two-col">
+          <div>
+            <h2>Welcome to Holy Trinity Portal</h2>
+            <p class="muted">Register to get a code. Admin can create & publish quizzes; published quiz becomes the active exam. Student comments are stored but visible only to admins. Admin can add schedule items shown here.</p>
+
+            <h3 style="margin-top:12px">Upcoming schedule</h3>
+            <div id="schedule-home" style="margin-top:8px"></div>
+
+            <h3 style="margin-top:16px">Comments</h3>
+            <div class="small muted" style="margin-top:6px">Students can submit questions; these are visible only to admins in the Admin → Comments panel.</div>
+
+            <form id="comment-form" style="margin-top:10px;max-width:640px">
+              <input id="comment-name" type="text" placeholder="Your name (optional)" />
+              <input id="comment-code" type="text" placeholder="Registration code (optional)" style="margin-top:8px" />
+              <textarea id="comment-text" placeholder="Write a comment or a question for the admin" style="margin-top:8px"></textarea>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                <button id="post-comment" type="button" class="btn">Post Comment</button>
+                <div class="small muted">Visible only to admin.</div>
+              </div>
+            </form>
+          </div>
+
+          <aside class="card" aria-labelledby="portal-info">
+            <h3 id="portal-info">Portal Info</h3>
+            <p class="small"><strong>School:</strong> Holy Trinity</p>
+            <p class="small"><strong>Active exam:</strong> <span id="active-info">None published</span></p>
+            <div style="margin-top:8px"><strong>Registered students</strong><div id="registered-count" class="small muted" style="margin-top:6px">0</div></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Registration -->
+      <section id="register" class="card hidden">
+        <h2>Registration</h2>
+        <p class="muted">Fill fields to receive a registration code.</p>
+
+        <form id="reg-form" style="margin-top:12px">
+          <div style="display:grid;grid-template-columns:1fr 120px;gap:8px">
+            <div>
+              <label>Full name</label><input id="full-name" type="text" />
+            </div>
+            <div>
+              <label>Age</label><input id="age" type="number" min="4" />
+            </div>
+          </div>
+
+          <div style="margin-top:8px">
+            <label>Grade</label>
+            <select id="grade">
+              <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+            </select>
+          </div>
+
+          <div style="margin-top:8px">
+            <label>Transcript (optional)</label><input id="transcript" type="file" accept=".pdf,image/*" />
+            <div id="transcript-preview" class="file-preview hidden" style="margin-top:8px"></div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button id="register-btn" class="btn">Register & Get Code</button>
+            <button id="reg-reset" type="button" class="btn secondary">Reset</button>
+          </div>
+        </form>
+
+        <div id="reg-summary" class="card hidden" style="margin-top:12px">
+          <h3>Registration complete</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="pill" id="generated-code">HT-XXXXX</div>
+            <button id="copy-code" class="btn secondary">Copy</button>
+            <button id="download-json" class="btn">Download</button>
+          </div>
+          <div id="student-info" style="margin-top:12px" class="small muted"></div>
+        </div>
+      </section>
+
+      <!-- Exam -->
+      <section id="exam" class="card hidden">
+        <h2>Exam (Published Quiz)</h2>
+        <p class="muted">Enter your registration code and start the active exam. You can submit once. Auto-evaluated results appear after 2 minutes (choice questions).</p>
+
+        <div>
+          <label>Registration code</label>
+          <input id="exam-code" type="text" placeholder="HT-XXXXXX" />
+        </div>
+
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="start-exam" class="btn">Start</button>
+          <button id="reset-exam" class="btn secondary">Reset</button>
+        </div>
+
+        <div id="exam-msg" class="small muted" style="margin-top:8px"></div>
+
+        <form id="exam-form" class="hidden" style="margin-top:12px">
+          <div class="note small" id="exam-title" style="margin-bottom:8px"></div>
+          <div id="questions-area"></div>
+
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="submit-exam" type="button" class="btn">Submit</button>
+            <button id="cancel-exam" type="button" class="btn secondary">Cancel</button>
+          </div>
+        </form>
+
+        <div id="exam-submitted" class="card hidden" style="margin-top:12px">
+          <div class="muted">Submission received. Auto-evaluated result will be available in ~2 minutes unless admin overrides.</div>
+        </div>
+      </section>
+
+      <!-- Result -->
+      <section id="result" class="card hidden">
+        <h2>Check Result</h2>
+        <p class="muted">Enter your registration code to check result.</p>
+        <div style="display:flex;gap:8px">
+          <input id="result-code" type="text" placeholder="HT-XXXXXX" />
+          <button id="check-result" class="btn">Check</button>
+        </div>
+        <div id="result-output" style="margin-top:12px"></div>
+      </section>
+
+      <!-- Admin -->
+      <section id="admin" class="card hidden">
+        <div id="admin-login-area">
+          <h2>Admin Login</h2>
+          <div class="muted small">page of admin only</div>
+          <div style="max-width:420px">
+            <label>Username</label><input id="admin-username" type="text" />
+            <label style="margin-top:8px">Password</label><input id="admin-password" type="password" />
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button id="admin-login-btn" class="btn">Login</button>
+              <button id="admin-cancel-btn" class="btn secondary">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-dashboard" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2>Admin Dashboard</h2>
+              <div class="muted small">Create/publish quizzes, grade submissions, manage students, view & delete comments, add schedule.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="small muted">Records: <span id="admin-total">0</span></div>
+              <button id="admin-logout" class="btn secondary">Logout</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:grid;gap:12px">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <div><h3 style="margin:0">Quizzes</h3><div class="small muted">Create quiz and publish — published quiz becomes active exam for everyone.</div></div>
+                <div><button id="create-quiz-btn" class="btn">Create Quiz</button></div>
+              </div>
+              <div id="quizzes-list" style="margin-top:12px"></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin:0">Submissions</h3>
+              <div class="small muted">Open a submission to grade and release.</div>
+              <div id="submissions-list" style="margin-top:12px"></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin:0">Students</h3>
+              <div class="small muted">Open or delete student registrations.</div>
+              <div id="students-list" style="margin-top:12px"></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin:0">Comments (admin only)</h3>
+              <div class="small muted">Student comments appear here. You can delete them.</div>
+              <div id="admin-comments" style="margin-top:12px"></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin:0">Schedule</h3>
+              <div class="small muted">Add events/announcements shown on Home.</div>
+              <div style="margin-top:8px;display:grid;gap:8px;max-width:600px">
+                <input id="sched-title" type="text" placeholder="Title (e.g. Biology Exam)" />
+                <input id="sched-dt" type="datetime-local" />
+                <textarea id="sched-desc" placeholder="Description (optional)"></textarea>
+                <div style="display:flex;gap:8px">
+                  <button id="sched-add" class="btn">Add</button>
+                  <button id="sched-clear" class="btn secondary">Clear</button>
+                </div>
+              </div>
+              <div id="admin-schedule-list" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div id="quiz-editor" class="card hidden" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><h3 id="quiz-editor-title">New Quiz</h3><div class="small muted" id="quiz-editor-sub"></div></div>
+              <div><button id="close-quiz-editor" class="btn secondary">Close</button></div>
+            </div>
+
+            <div style="margin-top:12px;display:grid;gap:8px">
+              <label>Quiz title</label><input id="quiz-title" />
+              <div style="display:flex;gap:8px;align-items:center">
+                <label>Number of questions</label>
+                <select id="quiz-num"><option>5</option><option selected>10</option><option>15</option></select>
+                <button id="create-questions" class="btn secondary">Create questions</button>
+              </div>
+
+              <div id="questions-editor" style="margin-top:8px"></div>
+
+              <div style="display:flex;gap:8px">
+                <button id="save-quiz" class="btn">Save Draft</button>
+                <button id="publish-quiz" class="btn secondary">Save & Publish</button>
+                <button id="clear-quiz" class="btn secondary">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="grader" class="card hidden" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><h3 id="grader-title">Grader</h3><div class="small muted" id="grader-meta"></div></div>
+              <div><button id="close-grader" class="btn secondary">Close</button></div>
+            </div>
+            <div id="grader-questions" style="margin-top:12px"></div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button id="grader-save" class="btn">Save & Release</button>
+              <button id="grader-save-draft" class="btn secondary">Save Draft</button>
+              <button id="grader-reset" class="btn secondary">Reset Marks</button>
+              <div id="grader-status" class="small muted" style="margin-left:auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="muted">Demo (local-only). For production use implement a server, authentication and secure storage.</footer>
+    </main>
+  </div>
+
+  <script>
+    // storage keys
+    const KEY_STUD = 'ht_students_v4';
+    const KEY_QUIZ = 'ht_quizzes_v4';
+    const KEY_COM  = 'ht_comments_v4';
+    const KEY_SCHED = 'ht_schedule_v4';
+    const KEY_ACTIVE = 'ht_active_quiz_v4';
+    const REVEAL_DELAY_MS = 2 * 60 * 1000; // 2 minutes
+
+    // helpers
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+    const uid = (p='id') => p + '-' + Math.random().toString(36).slice(2,9);
+    const nowISO = () => new Date().toISOString();
+    const toTs = iso => new Date(iso).getTime();
+    const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || (d===undefined ? '{}' : JSON.stringify(d))); } catch(e) { console.error(e); return d; } };
+    const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+    const escapeHtml = s => String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    // state
+    let currentTranscript = null;
+    let editingQuizId = null;
+    const autoTimers = {};
+
+    // navigation
+    function showSection(id){
+      $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.show === id));
+      $allSections().forEach(sec => sec.id === id ? sec.classList.remove('hidden') : sec.classList.add('hidden'));
+      if(id === 'admin'){
+        if(sessionStorage.getItem('ht_admin') === '1') enterAdmin(); else { $('#admin-dashboard').classList.add('hidden'); $('#admin-login-area').classList.remove('hidden'); }
+      }
+      setTimeout(()=> {
+        if(id === 'register') $('#full-name')?.focus();
+        if(id === 'exam') $('#exam-code')?.focus();
+        if(id === 'result') $('#result-code')?.focus();
+      }, 60);
+    }
+    function $allSections(){ return Array.from(document.querySelectorAll('main > section')); }
+    $$('.nav-btn').forEach(b => b.addEventListener('click', ()=> showSection(b.dataset.show)));
+
+    // update counts & active info
+    function updateCounts(){ const n = Object.keys(load(KEY_STUD, {})).length; $('#registered-count').textContent = n + (n===1?' student':' students'); $('#admin-total').textContent = n; }
+    function updateActiveInfo(){ const aid = localStorage.getItem(KEY_ACTIVE); if(!aid){ $('#active-info').textContent = 'None published'; $('#exam-title')?.classList?.add('hidden'); return; } const q = load(KEY_QUIZ, {})[aid]; if(!q){ $('#active-info').textContent = 'None published'; $('#exam-title')?.classList?.add('hidden'); return; } $('#active-info').textContent = `${q.title} • ${q.questions.length} Qs`; $('#exam-title').textContent = `Active exam: ${q.title}`; $('#exam-title').classList?.remove('hidden'); }
+
+    // ================= Schedule =================
+    function renderScheduleHome(){
+      const arr = load(KEY_SCHED, []);
+      const cont = $('#schedule-home'); cont.innerHTML = '';
+      if(!arr.length){ cont.innerHTML = '<div class="small muted">No scheduled events</div>'; return; }
+      arr.sort((a,b)=> new Date(a.dt) - new Date(b.dt));
+      arr.slice(0,5).forEach(it => {
+        const el = document.createElement('div'); el.className='schedule-item';
+        el.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${escapeHtml(it.title)}</strong></div><div class="small muted">${new Date(it.dt).toLocaleString()}</div></div><div style="margin-top:6px" class="small">${escapeHtml(it.desc || '')}</div>`;
+        cont.appendChild(el);
+      });
+    }
+
+    $('#sched-add').addEventListener('click', ()=>{
+      const title = $('#sched-title').value.trim(), dt = $('#sched-dt').value, desc = $('#sched-desc').value.trim();
+      if(!title || !dt){ alert('Title and date/time required'); return; }
+      const arr = load(KEY_SCHED, []);
+      const editing = $('#sched-add').dataset.edit;
+      if(editing){
+        const idx = arr.findIndex(x => x.id === editing);
+        if(idx !== -1){ arr[idx].title = title; arr[idx].dt = dt; arr[idx].desc = desc; arr[idx].updatedAt = nowISO(); }
+        delete $('#sched-add').dataset.edit;
+      } else arr.push({ id: uid('s'), title, dt, desc, createdAt: nowISO() });
+      save(KEY_SCHED, arr);
+      $('#sched-title').value=''; $('#sched-dt').value=''; $('#sched-desc').value='';
+      renderAdminSchedule(); renderScheduleHome(); alert('Schedule saved');
+    });
+    $('#sched-clear').addEventListener('click', ()=> { $('#sched-title').value=''; $('#sched-dt').value=''; $('#sched-desc').value=''; delete $('#sched-add').dataset.edit; });
+
+    function renderAdminSchedule(){
+      const arr = load(KEY_SCHED, []);
+      const cont = $('#admin-schedule-list'); cont.innerHTML = '';
+      if(!arr.length){ cont.innerHTML = '<div class="small muted">No schedule items</div>'; return; }
+      arr.sort((a,b)=> new Date(a.dt) - new Date(b.dt));
+      arr.forEach(it=>{
+        const d = document.createElement('div'); d.className = 'card'; d.style.marginBottom='8px';
+        d.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${escapeHtml(it.title)}</strong><div class="small muted">${new Date(it.dt).toLocaleString()}</div></div><div style="display:flex;gap:8px"><button data-id="${it.id}" class="btn edit-sched tiny">Edit</button><button data-id="${it.id}" class="btn secondary del-sched tiny">Delete</button></div></div><div style="margin-top:8px">${escapeHtml(it.desc)}</div>`;
+        cont.appendChild(d);
+      });
+      cont.querySelectorAll('.del-sched').forEach(b=> b.addEventListener('click', e=>{
+        const id = e.currentTarget.dataset.id; if(!confirm('Delete schedule item?')) return;
+        save(KEY_SCHED, load(KEY_SCHED,[]).filter(x=>x.id!==id)); renderAdminSchedule(); renderScheduleHome();
+      }));
+      cont.querySelectorAll('.edit-sched').forEach(b=> b.addEventListener('click', e=>{
+        const id = e.currentTarget.dataset.id; const it = load(KEY_SCHED,[]).find(x=>x.id===id); if(!it) return alert('Not found');
+        $('#sched-title').value = it.title; $('#sched-dt').value = it.dt; $('#sched-desc').value = it.desc; $('#sched-add').dataset.edit = id;
+      }));
+    }
+
+    // ================= Comments (student -> store, admin only view) =================
+    $('#post-comment').addEventListener('click', ()=>{
+      const name = $('#comment-name').value.trim(), code = $('#comment-code').value.trim().toUpperCase(), text = $('#comment-text').value.trim();
+      if(!text){ alert('Please write a comment'); return; }
+      const arr = load(KEY_COM, []);
+      arr.push({ id: uid('c'), name: name || null, code: code || null, text, postedAt: nowISO() });
+      save(KEY_COM, arr);
+      $('#comment-name').value=''; $('#comment-code').value=''; $('#comment-text').value='';
+      alert('Comment submitted (visible to admin only)');
+      // ensure home does NOT show comments; so do not render them here
+    });
+
+    function renderAdminComments(){
+      const arr = load(KEY_COM, []);
+      const cont = $('#admin-comments'); cont.innerHTML = '';
+      if(!arr.length){ cont.innerHTML = '<div class="small muted">No comments</div>'; return; }
+      arr.slice().reverse().forEach(c=>{
+        const d = document.createElement('div'); d.className='card'; d.style.marginBottom='8px';
+        d.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${escapeHtml(c.name||'Anonymous')}</strong><div class="small muted">${c.code?escapeHtml(c.code):''} • ${new Date(c.postedAt).toLocaleString()}</div></div><div><button data-id="${c.id}" class="btn secondary del-comment tiny">Delete</button></div></div><div style="margin-top:8px">${escapeHtml(c.text)}</div>`;
+        cont.appendChild(d);
+      });
+      cont.querySelectorAll('.del-comment').forEach(b=> b.addEventListener('click', e=>{
+        const id = e.currentTarget.dataset.id; if(!confirm('Delete comment?')) return;
+        save(KEY_COM, load(KEY_COM, []).filter(x=>x.id!==id)); renderAdminComments();
+      }));
+    }
+
+    // ================= Registration =================
+    $('#transcript').addEventListener('change', e=>{
+      const f = e.target.files[0]; if(!f){ currentTranscript = null; $('#transcript-preview').classList.add('hidden'); return; }
+      const r = new FileReader(); r.onload = ()=> { currentTranscript = { name: f.name, type: f.type, data: r.result }; $('#transcript-preview').classList.remove('hidden'); if(f.type.startsWith('image/')) $('#transcript-preview').innerHTML = `<img src="${r.result}" style="max-width:100%;border-radius:8px"/><div class="small">${escapeHtml(f.name)}</div>`; else $('#transcript-preview').innerHTML = `<div class="small">Uploaded: ${escapeHtml(f.name)}</div>`; }; r.readAsDataURL(f);
+    });
+
+    $('#register-btn').addEventListener('click', e=>{
+      e.preventDefault();
+      const name = $('#full-name').value.trim(), age = $('#age').value.trim(), grade = $('#grade').value;
+      if(!name || !age){ alert('Please enter name and age'); return; }
+      const studs = load(KEY_STUD, {});
+      let code; do { code = 'HT-' + Math.random().toString(36).slice(2,8).toUpperCase(); } while(studs[code]);
+      studs[code] = { name, age: Number(age), grade, transcript: currentTranscript || null, registeredAt: nowISO(), exam: null };
+      save(KEY_STUD, studs);
+      $('#generated-code').textContent = code;
+      $('#student-info').innerHTML = `<div class="small muted">Name: ${escapeHtml(name)} • Age: ${age} • ${escapeHtml(grade)}</div><div class="small muted">Registered: ${new Date().toLocaleString()}</div>`;
+      $('#reg-summary').classList.remove('hidden'); updateCounts();
+      $('#copy-code').onclick = ()=> navigator.clipboard?.writeText(code).then(()=> alert('Copied'));
+      $('#download-json').onclick = ()=> { const blob=new Blob([JSON.stringify({ code, student: studs[code] },null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download = code + '-record.json'; a.click(); URL.revokeObjectURL(a.href); };
+    });
+    $('#reg-reset').addEventListener('click', ()=> { $('#full-name').value=''; $('#age').value=''; $('#grade').selectedIndex=0; $('#transcript').value=''; currentTranscript=null; $('#transcript-preview').classList.add('hidden'); $('#reg-summary').classList.add('hidden'); });
+
+    // ================= Quiz editor, create, save, publish =================
+    function newEmptyQuestion(){ return { id: uid('q'), type:'choice', text:'', image:null, choices:['','','',''], correctIndex:0, note:'' }; }
+
+    $('#create-quiz-btn').addEventListener('click', ()=>{
+      editingQuizId = null; $('#quiz-editor').classList.remove('hidden'); $('#quiz-editor-title').textContent = 'New Quiz'; $('#quiz-editor-sub').textContent = '';
+      $('#quiz-title').value = '';
+      const n = Number($('#quiz-num').value) || 10;
+      const arr = Array.from({length:n}, ()=> newEmptyQuestion());
+      renderQuestionsEditor(arr);
+    });
+
+    $('#create-questions').addEventListener('click', ()=> {
+      const n = Number($('#quiz-num').value) || 10; const arr = Array.from({length:n}, ()=> newEmptyQuestion());
+      renderQuestionsEditor(arr);
+    });
+
+    $('#close-quiz-editor').addEventListener('click', ()=> { $('#quiz-editor').classList.add('hidden'); editingQuizId = null; $('#questions-editor').innerHTML=''; });
+
+    function renderQuestionsEditor(qs){
+      const area = $('#questions-editor'); area.innerHTML = '';
+      qs.forEach((q, idx)=> {
+        const div = document.createElement('div'); div.className='qblock';
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">Q${idx+1}</div><div style="display:flex;gap:8px"><select class="q-type"><option value="choice"${q.type==='choice'?' selected':''}>Choice</option><option value="fill"${q.type==='fill'?' selected':''}>Fill</option><option value="explain"${q.type==='explain'?' selected':''}>Explain</option></select><button class="btn secondary btn-remove tiny">Remove</button></div></div>
+          <div style="margin-top:8px"><label>Question text</label><textarea class="q-text">${escapeHtml(q.text)}</textarea></div>
+          <div style="margin-top:8px"><label>Optional image</label><input type="file" class="q-image" accept="image/*" /></div>
+          <div class="choice-area" style="margin-top:8px;display:${q.type==='choice'?'block':'none'}"><label>Choices (>=4)</label><div class="choices"></div><div style="margin-top:8px"><button class="btn secondary add-choice tiny">Add choice</button></div></div>
+          <div style="margin-top:8px"><label class="small">Admin note</label><input class="q-note" value="${escapeHtml(q.note||'')}" /></div>
+        `;
+        area.appendChild(div);
+
+        const choicesDiv = div.querySelector('.choices');
+        const addChoice = (val='') => {
+          const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='center'; row.style.marginTop='6px';
+          row.innerHTML = `<input class="choice-text" value="${escapeHtml(val)}"/><label class="small"><input type="radio" name="correct-${idx}" class="choice-correct"/> correct</label><button class="btn secondary tiny btn-remove-choice">x</button>`;
+          choicesDiv.appendChild(row);
+          row.querySelector('.btn-remove-choice').addEventListener('click', ()=> {
+            if(choicesDiv.children.length <= 4){ alert('Each choice question must have at least 4 choices.'); return; }
+            row.remove();
+          });
+        };
+        const base = q.choices && q.choices.length ? q.choices.slice() : ['','','',''];
+        while(base.length < 4) base.push('');
+        base.forEach(c => addChoice(c));
+        setTimeout(()=> { const radios = choicesDiv.querySelectorAll('.choice-correct'); if(radios[q.correctIndex]) radios[q.correctIndex].checked = true; }, 10);
+        div.querySelector('.add-choice').addEventListener('click', e=> { e.preventDefault(); addChoice(''); });
+        div.querySelector('.btn-remove').addEventListener('click', ()=> { if(confirm('Remove question?')) div.remove(); });
+        div.querySelector('.q-image').addEventListener('change', e=> { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = ()=> { div.dataset.img = r.result }; r.readAsDataURL(f); });
+        div.querySelector('.q-type').addEventListener('change', e=> div.querySelector('.choice-area').style.display = e.target.value === 'choice' ? 'block' : 'none' );
+      });
+    }
+
+    function collectQuizFromEditor(){
+      const title = $('#quiz-title').value.trim(); if(!title) throw new Error('Quiz title is required');
+      const nodes = Array.from(document.querySelectorAll('#questions-editor .qblock'));
+      if(nodes.length === 0) throw new Error('Add at least one question');
+      const qs = nodes.map((div, idx)=> {
+        const type = div.querySelector('.q-type').value;
+        const text = div.querySelector('.q-text').value.trim(); if(!text) throw new Error(`Question ${idx+1} must have text`);
+        const image = div.dataset.img || null;
+        if(type === 'choice'){
+          const choices = Array.from(div.querySelectorAll('.choice-text')).map(i=>i.value);
+          const nonEmpty = choices.filter(c=>c && c.trim()).length; if(nonEmpty < 4) throw new Error(`Question ${idx+1}: at least 4 non-empty choices required`);
+          const radios = Array.from(div.querySelectorAll('.choice-correct')); const correctIndex = radios.findIndex(r=>r.checked); if(correctIndex === -1) throw new Error(`Question ${idx+1}: mark one correct choice`);
+          return { id: uid('q'), type, text, image, choices, correctIndex, note: div.querySelector('.q-note')?.value || '' };
+        } else {
+          return { id: uid('q'), type, text, image, choices: [], correctIndex: null, note: div.querySelector('.q-note')?.value || '' };
+        }
+      });
+      return { id: editingQuizId || uid('quiz'), title, questions: qs, createdAt: nowISO(), published: false };
+    }
+
+    $('#save-quiz').addEventListener('click', ()=> {
+      try { const quiz = collectQuizFromEditor(); const quizzes = load(KEY_QUIZ, {}); quizzes[quiz.id] = quiz; save(KEY_QUIZ, quizzes); renderQuizzesList(); alert('Saved (draft)'); } catch(err){ alert(err.message); }
+    });
+
+    $('#publish-quiz').addEventListener('click', ()=> {
+      try {
+        const quiz = collectQuizFromEditor();
+        const quizzes = load(KEY_QUIZ, {});
+        quizzes[quiz.id] = quiz;
+        Object.keys(quizzes).forEach(k => quizzes[k].published = false);
+        quizzes[quiz.id].published = true; quizzes[quiz.id].publishedAt = nowISO();
+        save(KEY_QUIZ, quizzes); localStorage.setItem(KEY_ACTIVE, quiz.id); renderQuizzesList(); updateActiveInfo(); $('#quiz-editor').classList.add('hidden'); alert('Published and set active'); showSection('exam');
+      } catch(err){ alert(err.message); }
+    });
+
+    $('#clear-quiz').addEventListener('click', ()=> { if(confirm('Clear editor?')) $('#questions-editor').innerHTML = ''; });
+
+    function renderQuizzesList(){
+      const quizzes = load(KEY_QUIZ, {}); const container = $('#quizzes-list'); container.innerHTML = '';
+      const keys = Object.keys(quizzes); if(!keys.length){ container.innerHTML = '<div class="small muted">No quizzes created yet.</div>'; return; }
+      keys.sort((a,b)=> (quizzes[b].createdAt > quizzes[a].createdAt) ? 1 : -1);
+      keys.forEach(id=>{
+        const q = quizzes[id]; const el = document.createElement('div'); el.className='card'; el.style.marginBottom='8px';
+        el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${escapeHtml(q.title)}</strong><div class="small muted">${q.questions.length} questions • ${new Date(q.createdAt).toLocaleString()} ${q.published ? '• Published' : ''}</div></div><div style="display:flex;gap:8px"><button data-id="${id}" class="btn open-quiz tiny">Open</button><button data-id="${id}" class="btn secondary pub-quiz tiny">${q.published?'Unpublish':'Publish'}</button><button data-id="${id}" class="btn secondary del-quiz tiny">Delete</button></div></div>`;
+        container.appendChild(el);
+      });
+      container.querySelectorAll('.open-quiz').forEach(b=> b.addEventListener('click', e=> openQuizForEdit(e.currentTarget.dataset.id)));
+      container.querySelectorAll('.pub-quiz').forEach(b=> b.addEventListener('click', e=>{
+        const id = e.currentTarget.dataset.id; const quizzes = load(KEY_QUIZ, {}); if(quizzes[id].published){ quizzes[id].published = false; localStorage.removeItem(KEY_ACTIVE); } else { Object.keys(quizzes).forEach(k=>quizzes[k].published=false); quizzes[id].published=true; quizzes[id].publishedAt = nowISO(); localStorage.setItem(KEY_ACTIVE, id); } save(KEY_QUIZ, quizzes); renderQuizzesList(); updateActiveInfo(); alert('Publish updated');
+      }));
+      container.querySelectorAll('.del-quiz').forEach(b=> b.addEventListener('click', e=> { const id = e.currentTarget.dataset.id; if(!confirm('Delete quiz?')) return; const quizzes = load(KEY_QUIZ, {}); delete quizzes[id]; save(KEY_QUIZ, quizzes); if(localStorage.getItem(KEY_ACTIVE)===id) localStorage.removeItem(KEY_ACTIVE); renderQuizzesList(); updateActiveInfo(); }));
+    }
+
+    function openQuizForEdit(id){ const quizzes = load(KEY_QUIZ, {}); const q = quizzes[id]; if(!q) return alert('Quiz not found'); editingQuizId = id; $('#quiz-editor').classList.remove('hidden'); $('#quiz-editor-title').textContent = 'Edit Quiz'; $('#quiz-title').value = q.title; $('#quiz-editor-sub').textContent = q.published? 'Currently published': ''; renderQuestionsEditor(q.questions.slice()); }
+
+    // ================= Exam rendering & submission =================
+    function renderActiveQuizForStudent(readonly=false, prefill={}, targetQuiz=null){
+      const area = $('#questions-area'); area.innerHTML = '';
+      const quiz = targetQuiz || load(KEY_QUIZ, {})[ localStorage.getItem(KEY_ACTIVE) ];
+      if(!quiz){ area.innerHTML = '<div class="small muted">No active exam</div>'; return; }
+      $('#exam-title').textContent = `Active exam: ${quiz.title}`;
+      quiz.questions.forEach((q, idx)=>{
+        const block = document.createElement('div'); block.className='qblock';
+        block.innerHTML = `<div style="font-weight:800">${idx+1}. ${escapeHtml(q.text)}</div>`;
+        if(q.image) block.innerHTML += `<div style="margin-top:6px"><img src="${q.image}" style="max-width:320px;border-radius:8px"></div>`;
+        if(q.type === 'choice'){
+          const opts = document.createElement('div'); opts.style.marginTop='8px';
+          (q.choices||[]).forEach(c=> {
+            const checked = prefill['q'+(idx+1)] === c ? 'checked' : '';
+            const disabled = readonly ? 'disabled' : '';
+            opts.insertAdjacentHTML('beforeend', `<label style="display:block;margin-top:6px"><input type="radio" name="q${idx}" value="${escapeHtml(c)}" ${checked} ${disabled}/> ${escapeHtml(c)}</label>`);
+          });
+          block.appendChild(opts);
+        } else if(q.type === 'fill'){
+          const val = prefill['q'+(idx+1)] || ''; const disabled = readonly ? 'disabled' : '';
+          block.innerHTML += `<div style="margin-top:8px"><input data-fill="${idx}" value="${escapeHtml(val)}" ${disabled} placeholder="Fill the blank" /></div>`;
+        } else {
+          const val = prefill['q'+(idx+1)] || ''; const disabled = readonly ? 'disabled' : '';
+          block.innerHTML += `<div style="margin-top:8px"><textarea data-explain="${idx}" ${disabled} placeholder="Write your answer">${escapeHtml(val)}</textarea></div>`;
+        }
+        area.appendChild(block);
+      });
+    }
+
+    // start exam
+    $('#start-exam').addEventListener('click', ()=>{
+      const code = $('#exam-code').value.trim().toUpperCase(); $('#exam-msg').textContent = '';
+      if(!code){ $('#exam-msg').textContent = 'Enter your registration code.'; return; }
+      const studs = load(KEY_STUD, {});
+      const student = studs[code]; if(!student){ $('#exam-msg').textContent = 'Code not found. Register first.'; return; }
+      const activeId = localStorage.getItem(KEY_ACTIVE); if(!activeId){ $('#exam-msg').textContent = 'No active exam published.'; return; }
+      const quiz = load(KEY_QUIZ, {})[activeId]; if(!quiz){ $('#exam-msg').textContent = 'Active quiz missing.'; return; }
+      if(student.exam && student.exam.quizId === activeId && student.exam.submittedAt){
+        renderActiveQuizForStudent(true, student.exam.answers, quiz); $('#exam-form').classList.remove('hidden'); $('#submit-exam').disabled = true; $('#exam-submitted').classList.remove('hidden'); $('#exam-msg').textContent = 'You already submitted this exam.'; return;
+      }
+      renderActiveQuizForStudent(false, {}, quiz); $('#exam-form').classList.remove('hidden'); $('#submit-exam').disabled = false; $('#exam-submitted').classList.add('hidden');
+      $('#submit-exam').onclick = ()=>{
+        const answers = {}; quiz.questions.forEach((q,i)=> {
+          if(q.type === 'choice'){ const sel = document.querySelector(`input[name="q${i}"]:checked`); answers['q'+(i+1)] = sel ? sel.value : null; }
+          else if(q.type === 'fill'){ const el = document.querySelector(`[data-fill="${i}"]`); answers['q'+(i+1)] = el ? el.value.trim() : null; }
+          else { const el = document.querySelector(`[data-explain="${i}"]`); answers['q'+(i+1)] = el ? el.value.trim() : null; }
+        });
+        const autoCorrect = quiz.questions.reduce((acc,q,i)=> { if(q.type==='choice'){ const ans = answers['q'+(i+1)]; if(ans && q.choices && q.choices[q.correctIndex] && ans === q.choices[q.correctIndex]) return acc+1 } return acc }, 0);
+        const submittedAt = nowISO(); const revealAt = new Date(toTs(submittedAt)+REVEAL_DELAY_MS).toISOString();
+        student.exam = { quizId: activeId, answers, submittedAt, revealAt, autoCorrect, total: quiz.questions.length, graded:false, released:false, manual:null };
+        studs[code] = student; save(KEY_STUD, studs);
+        $('#exam-form').classList.add('hidden'); $('#exam-submitted').classList.remove('hidden'); $('#exam-msg').textContent = 'Submitted. Result will be available in ~2 minutes.';
+        scheduleAutoRelease(code);
+      };
+    });
+
+    $('#cancel-exam').addEventListener('click', ()=> { $('#exam-form').classList.add('hidden'); $('#exam-submitted').classList.add('hidden'); $('#exam-code').value = ''; $('#exam-msg').textContent = ''; });
+    $('#reset-exam').addEventListener('click', ()=> { $('#exam-code').value=''; $('#exam-msg').textContent=''; $('#exam-form').classList.add('hidden'); $('#exam-submitted').classList.add('hidden'); });
+
+    // ================= Auto-release =================
+    function scheduleAutoRelease(code){
+      const studs = load(KEY_STUD, {}); const s = studs[code]; if(!s || !s.exam || !s.exam.revealAt) return;
+      const ms = toTs(s.exam.revealAt) - Date.now();
+      if(ms <= 0) autoReleaseFor(code);
+      else { if(autoTimers[code]) clearTimeout(autoTimers[code]); autoTimers[code] = setTimeout(()=> autoReleaseFor(code), ms + 200); }
+    }
+    function autoReleaseFor(code){
+      const studs = load(KEY_STUD, {}); const s = studs[code]; if(!s || !s.exam) return;
+      if(s.exam.released && s.exam.manual && s.exam.manual.by !== 'system-auto') return;
+      s.exam.released = true; s.exam.releasedAt = nowISO();
+      s.exam.manual = { by:'system-auto', gradedAt: nowISO(), correctCount: s.exam.autoCorrect, total: s.exam.total, marks: null };
+      save(KEY_STUD, studs); renderSubmissionsList(); updateCounts();
+    }
+    function scheduleAllAutoReleases(){ const studs = load(KEY_STUD, {}); Object.keys(studs).forEach(code=> { const s=studs[code]; if(s.exam && s.exam.revealAt && !(s.exam.released && s.exam.manual && s.exam.manual.by !== 'system-auto')) scheduleAutoRelease(code); }); }
+
+    // ================= Result check =================
+    $('#check-result').addEventListener('click', ()=>{
+      const code = $('#result-code').value.trim().toUpperCase(); const out = $('#result-output'); out.innerHTML = '';
+      if(!code){ out.innerHTML = '<div class="small muted">Enter a code</div>'; return; }
+      const s = load(KEY_STUD, {})[code]; if(!s){ out.innerHTML = '<div class="small muted">Code not found</div>'; return; }
+      if(!s.exam){ out.innerHTML = '<div class="small muted">No submission found</div>'; return; }
+      if(!s.exam.released && toTs(s.exam.revealAt) <= Date.now()) autoReleaseFor(code);
+      const fresh = load(KEY_STUD, {})[code];
+      if(fresh.exam.released && fresh.exam.manual){
+        out.innerHTML = `<div class="card"><div style="font-weight:800">${escapeHtml(fresh.name)}</div><div class="small muted">Score: ${fresh.exam.manual.correctCount} out of ${fresh.exam.manual.total}</div><div class="small muted">Graded by: ${escapeHtml(fresh.exam.manual.by)} • ${new Date(fresh.exam.manual.gradedAt).toLocaleString()}</div></div>`;
+      } else {
+        out.innerHTML = `<div class="card"><div style="font-weight:800">${escapeHtml(fresh.name)}</div><div class="small muted">Submission received; result pending release.</div><div style="margin-top:8px"><button id="view-answers" class="btn secondary">View submitted answers</button></div></div>`;
+        setTimeout(()=> { const vb = $('#view-answers'); if(vb) vb.addEventListener('click', ()=> { const quiz = load(KEY_QUIZ, {})[ fresh.exam.quizId ]; if(!quiz) return alert('Quiz not found'); renderActiveQuizForStudent(true, fresh.exam.answers, quiz); showSection('exam'); $('#exam-form').classList.remove('hidden'); $('#submit-exam').disabled = true; }); }, 30);
+      }
+    });
+
+    // ================= Admin login & actions =================
+    function isAdminLoggedIn(){ return sessionStorage.getItem('ht_admin') === '1'; }
+    $('#admin-login-btn').addEventListener('click', ()=>{
+      const u = $('#admin-username').value.trim(), p = $('#admin-password').value;
+      if(u === 'admin-leo' && p === '1221l'){ sessionStorage.setItem('ht_admin','1'); enterAdmin(); } else alert('Invalid credentials');
+    });
+    $('#admin-cancel-btn').addEventListener('click', ()=> showSection('home'));
+    $('#admin-logout').addEventListener('click', ()=> { sessionStorage.removeItem('ht_admin'); $('#admin-dashboard').classList.add('hidden'); $('#admin-login-area').classList.remove('hidden'); });
+
+    function enterAdmin(){
+      $('#admin-login-area').classList.add('hidden'); $('#admin-dashboard').classList.remove('hidden');
+      renderQuizzesList(); renderSubmissionsList(); refreshStudentsList(); renderAdminComments(); renderAdminSchedule(); updateCounts(); updateActiveInfo();
+    }
+
+    // ================= Students list / open / delete =================
+    function refreshStudentsList(){
+      const studs = load(KEY_STUD, {}); const container = $('#students-list'); container.innerHTML = '';
+      const keys = Object.keys(studs).sort((a,b)=> studs[b].registeredAt > studs[a].registeredAt ? 1:-1);
+      if(!keys.length){ container.innerHTML = '<div class="small muted">No students yet</div>'; return; }
+      keys.forEach(code=>{
+        const s = studs[code]; const div = document.createElement('div'); div.className='card'; div.style.marginBottom='8px';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${escapeHtml(s.name)}</strong><div class="small muted">${escapeHtml(s.grade)} • Age: ${s.age} • ${new Date(s.registeredAt).toLocaleString()}</div><div class="small muted">Code: <span class="pill">${code}</span></div></div><div style="display:flex;gap:8px"><button class="btn btn-open-stud" data-code="${code}">Open</button><button class="btn secondary btn-delete-stud" data-code="${code}">Delete</button></div></div>`;
+        container.appendChild(div);
+      });
+      container.querySelectorAll('.btn-open-stud').forEach(b=> b.addEventListener('click', e=> { showRegistrationForCode(e.currentTarget.dataset.code); showSection('register'); }));
+      container.querySelectorAll('.btn-delete-stud').forEach(b=> b.addEventListener('click', e=> { const code = e.currentTarget.dataset.code; if(!confirm('Delete student '+code+'?')) return; const s = load(KEY_STUD, {}); delete s[code]; save(KEY_STUD, s); refreshStudentsList(); renderSubmissionsList(); updateCounts(); }));
+    }
+
+    function showRegistrationForCode(code){
+      const s = load(KEY_STUD, {})[code]; if(!s) return alert('Not found');
+      $('#generated-code').textContent = code; $('#reg-summary').classList.remove('hidden'); $('#student-info').innerHTML = `<div class="small muted">Name: ${escapeHtml(s.name)} • Age: ${s.age} • ${escapeHtml(s.grade)}</div><div class="small muted">Registered: ${new Date(s.registeredAt).toLocaleString()}</div>`;
+    }
+
+    // ================= Submissions list =================
+    function renderSubmissionsList(){
+      const studs = load(KEY_STUD, {}); const container = $('#submissions-list'); container.innerHTML = '';
+      const entries = Object.keys(studs).map(c=>({code:c,s:studs[c]})).filter(e=> e.s.exam).sort((a,b)=> b.s.exam.submittedAt > a.s.exam.submittedAt ? 1:-1);
+      if(!entries.length){ container.innerHTML = '<div class="small muted">No submissions yet</div>'; return; }
+      entries.forEach(ent=>{
+        const s = ent.s, code = ent.code; const div = document.createElement('div'); div.className='card'; div.style.marginBottom='8px';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${escapeHtml(s.name)}</strong><div class="small muted">${escapeHtml(s.grade)} • ${new Date(s.exam.submittedAt).toLocaleString()}</div><div class="small muted">Code: <span class="pill">${code}</span></div></div><div style="display:flex;gap:8px"><button class="btn btn-open-sub" data-code="${code}">Open</button><button class="btn secondary btn-grade" data-code="${code}">${s.exam.graded? 'Edit grade':'Grade'}</button></div></div><div style="margin-top:8px">${ s.exam.released && s.exam.manual ? `<div class="small muted">Released: ${s.exam.manual.correctCount} / ${s.exam.manual.total}</div>` : '<div class="small muted">Not released</div>' }</div>`;
+        container.appendChild(div);
+      });
+      container.querySelectorAll('.btn-open-sub').forEach(b=> b.addEventListener('click', e=> { showRegistrationForCode(e.currentTarget.dataset.code); showSection('register'); }));
+      container.querySelectorAll('.btn-grade').forEach(b=> b.addEventListener('click', e=> openGrader(e.currentTarget.dataset.code)));
+    }
+
+    // grader
+    function openGrader(code){
+      const s = load(KEY_STUD, {})[code]; if(!s || !s.exam) return alert('No submission');
+      $('#grader').classList.remove('hidden'); $('#grader-title').textContent = `Grade — ${code}`; $('#grader-meta').textContent = `${escapeHtml(s.name)} • ${escapeHtml(s.grade)} • Submitted ${new Date(s.exam.submittedAt).toLocaleString()}`;
+      const quiz = load(KEY_QUIZ, {})[ s.exam.quizId ]; const cont = $('#grader-questions'); cont.innerHTML = '';
+      quiz.questions.forEach((q, idx)=> { const block = document.createElement('div'); block.className='qblock'; const ans = s.exam.answers['q'+(idx+1)]||''; block.innerHTML = `<div style="font-weight:800">${idx+1}. ${escapeHtml(q.text)}</div>${ q.image? `<div style="margin-top:8px"><img src="${q.image}" style="max-width:200px;border-radius:8px"/></div>` : '' }<div style="margin-top:8px" class="small muted">Student answer: ${escapeHtml(ans)}</div><div style="margin-top:8px"><label class="small">Mark correct?</label><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><label><input type="radio" name="gq${idx}" value="1" ${s.exam.manual && s.exam.manual.marks && s.exam.manual.marks['q'+(idx+1)]===1 ? 'checked':''}/> ✓</label><label><input type="radio" name="gq${idx}" value="0" ${s.exam.manual && s.exam.manual.marks && s.exam.manual.marks['q'+(idx+1)]===0 ? 'checked':''}/> ✕</label></div></div>`; cont.appendChild(block); });
+      $('#grader-save').onclick = ()=> saveGrade(code, true); $('#grader-save-draft').onclick = ()=> saveGrade(code, false);
+      $('#grader-reset').onclick = ()=> Array.from(cont.querySelectorAll('input[type=radio]')).forEach(r=>r.checked=false);
+      $('#close-grader').onclick = ()=> { $('#grader').classList.add('hidden'); renderSubmissionsList(); };
+    }
+
+    function saveGrade(code, release){
+      const studs = load(KEY_STUD, {}); const s = studs[code]; if(!s || !s.exam) return alert('No submission');
+      const quiz = load(KEY_QUIZ, {})[ s.exam.quizId ]; const marks = {}; let correct=0;
+      for(let i=0;i<quiz.questions.length;i++){ const sel = document.querySelector(`input[name="gq${i}"]:checked`); const val = sel?Number(sel.value):0; marks['q'+(i+1)] = val; if(val===1) correct++; }
+      s.exam.manual = { by:'admin-leo', gradedAt: nowISO(), marks, correctCount: correct, total: quiz.questions.length };
+      s.exam.graded = true; if(release){ s.exam.released = true; s.exam.releasedAt = nowISO(); } else s.exam.released = s.exam.released||false;
+      studs[code] = s; save(KEY_STUD, studs); alert('Saved' + (release? ' and released':' (draft)')); $('#grader').classList.add('hidden'); renderSubmissionsList(); updateCounts();
+    }
+
+    // ================= Admin comments rendering (ensure usable) =================
+    // renderAdminComments function already defined above
+
+    // ================= Initial rendering and scheduling =================
+    function initialRender(){
+      renderScheduleHome(); renderAdminSchedule(); renderQuizzesList(); renderSubmissionsList(); refreshStudentsList(); renderAdminComments(); updateActiveInfo(); updateCounts(); scheduleAllAutoReleases();
+    }
+    // run initial
+    initialRender();
+
+    // cross-tab sync: refresh UI when storage changes (so admin actions propagate site-wide)
+    function handleStorageEvent(e){
+      try{
+        if(!e || !e.key) return;
+        // When students, quizzes, comments or schedule change, re-render relevant parts
+        if([KEY_STUD, KEY_QUIZ, KEY_COM, KEY_SCHED].includes(e.key)){
+          renderScheduleHome(); renderQuizzesList(); renderSubmissionsList(); refreshStudentsList(); renderAdminComments(); updateCounts(); updateActiveInfo();
+        }
+        // When active quiz id changes, update active info and exam area
+        if(e.key === KEY_ACTIVE){
+          updateActiveInfo(); renderQuizzesList(); renderScheduleHome();
+        }
+        // ensure auto-release timers are scheduled for updated student records
+        if(e.key === KEY_STUD) scheduleAllAutoReleases();
+      }catch(err){ console.error('storage handler error', err); }
+    }
+    window.addEventListener('storage', handleStorageEvent);
+
+    // expose debug helpers
+    window._ht = { load, save, KEY_STUD, KEY_QUIZ, KEY_COM, KEY_SCHED, KEY_ACTIVE, scheduleAllAutoReleases };
+
+    // small convenience: enterAdmin available globally
+    window.enterAdmin = enterAdmin;
+  </script>
+</body>
+</html>
